@@ -182,6 +182,35 @@ Testado num ATK A9 Ultra Max 2.0 (cid 1, mid 37, PAW3950 Ultra) no receptor 8K, 
 - A gravação vale na hora. Com o polling em 1000 Hz chegaram 1030 reports por segundo, e em 4000 Hz, 3940.
 - O ATK HUB tinha gravado 1 nível e o nível em uso 0, então o índice começa em 0. Os bytes gravados batem com a conta do 3950 Ultra: `4a 4a 44` é 3310 e `3f 3f 44` é 3200.
 
+### Receptor NearLink (NK mouse NANO dongle)
+
+O receptor `0x373B:0x1216` ("NK mouse NANO dongle") não tem a collection `0xFF02` nem o pacote de 16 bytes. Ele tem três interfaces: mouse (`0x01`/`0x02`), teclado (`0x01`/`0x06`) e uma vendor `0xFFB3` sem report id (64 bytes de saída, 12 de entrada). A interface de teclado leva, além dos reports de teclado e de mídia, a collection `0xFFB1` (report 9, 12 bytes de saída) e a `0xFF05` uso 1, com o report 8 de 63 bytes nos dois sentidos. É por essa última que o mouse responde.
+
+O pacote tem 64 bytes com o id:
+
+```
+08  soma  72  2  0  alvo  cmd  1  zeros
+```
+
+A soma é a dos bytes 2 a 63, módulo 256. O alvo 1 é o mouse atrás do receptor. A resposta vem no mesmo report:
+
+```
+08  72  status  sequência  0  cmd  1  valor
+```
+
+Status `0xFF` é erro. Sem resposta, o mouse está dormindo ou desligado.
+
+| Cmd | O que faz |
+|---|---|
+| `0x07` | valor = bateria em % |
+| `0x0F` | valor = 1 carregando |
+
+Fontes: os drivers desse receptor no Wireless-Device-Battery-Monitor (ferloom e krisgfx9). O atk-control (NasirA1991) lista também `0x01` polling, `0x02` DPI, `0x09` leitura da configuração e `0x4A` identidade do modelo, e só grava o que conhece de cada modelo. O Rato ainda não usa esses.
+
+No macOS a interface de teclado só abre com a permissão de Monitoramento de Entrada; sem ela, o `IOHIDDeviceOpen` devolve `0xe00002e2`. O Rato filtra a fila de input para o report 8, então as teclas não entram nela.
+
+Testado num ATK A9 Plus nesse receptor em 11/12/2026: o framing é o mesmo do Compx (id no argumento e no byte 0 do buffer), e a resposta chegou com o id no byte 0. Bateria 33%, descarregando.
+
 ## G HUB que não abre
 
 Se o G HUB trava em "Loading applications", confira se existe `/Library/LaunchDaemons/com.logi.ghub.updater.plist`. O `lghub_updater` roda como daemon (`--daemonized`) e serve HTTP local; sem ele, o `lghub_agent` fica esperando em `resources_helper::get_local_http_url` para cada modelo de device e a UI nunca termina de carregar. O `lghub_installer --silent` não repara, porque responde "Already installed!" enquanto `/Applications/lghub.app` existe. O que resolveu foi recriar o plist com `ProgramArguments` = `[lghub_updater, --daemonized]`, `RunAtLoad` e `KeepAlive`, e ativar com `launchctl bootstrap system`.

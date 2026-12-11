@@ -154,8 +154,11 @@ final class CompxDriver: MouseDriver, MouseDriverType {
     /// A collection vendor 0xFF02 com o report 8 de 16 bytes, por onde o protocolo passa.
     private static let signature: [UInt8] = [0x06, 0x02, 0xff, 0x09, 0x02, 0xa1, 0x01, 0x85, 0x08]
 
+    /// Receptores NearLink falam outro protocolo, na interface de teclado, e vão para o `NearlinkDriver`.
     static func probe(_ bridge: HIDDeviceBridge) -> [MouseDriver] {
-        guard bridge.usagePage >= 0xFF00, bridge.reportDescriptor.firstRange(of: signature) != nil else {
+        let speaksCompx = bridge.usagePage >= 0xFF00 && bridge.reportDescriptor.firstRange(of: signature) != nil
+        if !speaksCompx, NearlinkDriver.isNearlinkReceiver(bridge) { return NearlinkDriver.probe(bridge) }
+        guard speaksCompx else {
             hlog("· skip \(bridge.productName) usage 0x\(String(bridge.usagePage, radix: 16))/0x\(String(bridge.usage, radix: 16))")
             return []
         }
