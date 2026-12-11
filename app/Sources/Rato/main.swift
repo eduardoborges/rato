@@ -179,6 +179,16 @@ func selftest() -> Never {
     precondition(CompxClient.checksum([0x04, 0, 0, 0, 2, 0x32, 0, 0x0f, 0x7b]) == 0x8b, "a resposta usa o mesmo checksum")
     precondition(CompxDriver.models[[1, 37]]?.sensor == .paw3950Ultra)
     precondition(CompxSensor.paw3950Ultra.decode([0x4a, 0x4a, 0x44]) == 3310 && CompxSensor.paw3950Ultra.encode(3200) == [0x3f, 0x3f, 0x44])
+    precondition(Array(NearlinkClient.packet(.batteryLevel).prefix(7)) == [0x7d, 0x72, 0x02, 0x00, 0x01, 0x07, 0x01])
+    precondition(NearlinkClient.packet(.charging)[0] == 0x85 && NearlinkClient.packet(.charging).count == 63)
+    precondition((try? NearlinkClient.value(of: [0x08, 0x72, 0x00, 0x05, 0x00, 0x07, 0x01, 63], for: .batteryLevel)?.get()) == 63)
+    precondition((try? NearlinkClient.value(of: [0x72, 0x00, 0x06, 0x00, 0x0f, 0x01, 1], for: .charging)?.get()) == 1)
+    precondition(NearlinkClient.value(of: [0x08, 0x72, 0x00, 0x05, 0x00, 0x0f, 0x01, 1], for: .batteryLevel) == nil, "resposta a outro comando")
+    precondition(NearlinkClient.value(of: [0x08] + NearlinkClient.packet(.batteryLevel), for: .batteryLevel) == nil, "eco do pedido")
+    precondition(NearlinkClient.value(of: [0x08, 0x72, 0x73, 0x05, 0x00, 0x07, 0x01, 52], for: .batteryLevel) == nil, "evento do mouse")
+    if case .failure? = NearlinkClient.value(of: [0x08, 0x72, 0xff, 0x05, 0x00, 0x07, 0x01, 0], for: .batteryLevel) {} else {
+        preconditionFailure("status 0xFF é erro")
+    }
     for d in BluetoothBattery.connected({ _ in true }) {
         print("    bluetooth : \(d.name) [\(d.minorType)] \(d.percent.map { "\($0)%" } ?? "sem bateria")")
     }
