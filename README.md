@@ -47,6 +47,7 @@ And the rest:
 - macOS 13 or later
 - A Logitech mouse with HID++ 2.0 and onboard profiles (feature `0x8100`). Only tested on a G703 LIGHTSPEED on its USB receiver.
 - Or an ATK or VXE mouse with a Compx chip (vendor ID `0x373B`), wired or on its 2.4 GHz receiver. Only tested on an ATK A9 Ultra Max 2.0 on its 8K receiver. Support for the other models comes from ATK HUB 3.2.6's code.
+- Or an ATK or VXE NearLink mouse on the NK mouse NANO dongle (`0x373B:0x1216`), battery only. Only tested on an ATK A9 Plus on that receiver.
 - G HUB or ATK HUB closed while Rato writes. They can stay installed.
 - Input Monitoring permission for Rato.app. macOS asks on first launch.
 
@@ -126,6 +127,7 @@ Until three bands are learned, the percentage comes from the generic curve, whic
 - Buttons can't be remapped yet.
 - Lighting uses the same effect on both G703 zones.
 - On ATK and VXE mice, lighting can't be changed yet, and DPI levels don't show for the PAW3395SE, PAW3311 and PAW3320 sensors.
+- On the NK mouse NANO dongle, Rato only reads the battery. DPI and polling rate can't be changed yet.
 - The panel has a fixed color palette, and breathing and cycle run at 4 s and 8 s at full intensity. Other colors only from the command line.
 - Hours left show up after a few hours of use and only get accurate after a full discharge.
 - One mouse per receiver: the first slot that answers.
@@ -138,7 +140,7 @@ Each brand has a driver in `app/Sources/Rato/Drivers/`. There are three today:
 | Driver | Mice | What it does |
 |---|---|---|
 | Logitech | HID++ 2.0, direct or on a receiver | battery, DPI, polling rate, lighting and profile backup |
-| Compx | ATK and VXE, wired or on a receiver | battery, DPI and polling rate |
+| Compx | ATK and VXE, wired or on a receiver; NearLink mice on the NK mouse NANO dongle | battery, DPI and polling rate; battery only on the NK dongle |
 | Generic | any external mouse without its own driver | name and, over Bluetooth, battery |
 
 The generic driver hasn't been tested with a real mouse, since both mice here have their own driver. Its battery parser was checked against two Bluetooth keyboards (`Rato selftest`).
